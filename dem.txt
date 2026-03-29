@@ -1,0 +1,2225 @@
+Hero.jsx
+import React, { useState } from 'react'
+import { assets, cities } from '../assets/assets'
+import { useAppContext } from '../context/AppContext'
+
+const Hero = () => {
+    const { navigate, getToken, axios, setSearchedCities } = useAppContext()
+    const [destination, setDestination] = useState('') 
+
+    const onSearch = async (e)=>{
+        e.preventDefault()
+        navigate(`/rooms?destination=${destination}`)
+
+        // call api to save recent serach cities 
+        await axios.post('/api/user/store-recent-search',{recentSearchedCity:destination},{headers: {Authorization: `Bearer ${await getToken()}`}});
+
+        // add destinationto searchedCities max 3 recent searched cities 
+        setSearchedCities((prevSearchedCities)=>{
+            const updatedSearchedCities = [...prevSearchedCities,destination];
+            if(updatedSearchedCities.length>3){
+                updatedSearchedCities.shift();
+            }
+            return updatedSearchedCities;
+        })
+
+    }
+    return (
+        <div className='flex flex-col items-start justify-center px-6 md:px-16 lg:px-24 xl:px-32 text-white bg-[url("/src/assets/heroImage.png")] bg-no-repeat bg-cover bg-cnter h-screen'>
+            <p className='bg-[#49B9FF]/50 px-3.5 py-1 rounded-full mt-20'>The Ultimate Hotel Experience</p>
+            <h1 className='font-playfair text-2xl md:text-5xl md:text-[56px] md:leading-[56px] font-bold md:font-extrabold max-w-xl mt-4'>Discover Your Perfect Gateway Destination</h1>
+            <p className='max-w-130 mt-2 text-sm md:text-base'>Unparalleled luxury and comfort await at the world's most exclusive hotels and resorts. Start your journey today</p>
+
+            <form onSubmit={onSearch} className='bg-white text-gray-500 rounded-lg px-6 py-4 mt-8 flex flex-col md:flex-row max-md:items-start gap-4 max-md:mx-auto'>
+
+                <div>
+                    <div className='flex items-center gap-2'>
+                        <img src={assets.calenderIcon} alt="" className='h-4' />
+                        <label htmlFor="destinationInput">Destination</label>
+                    </div>
+                    <input onChange={e=>setDestination(e.target.value)} value={destination} list='destinations' id="destinationInput" type="text" className=" rounded border border-gray-200 px-3 py-1.5 mt-1.5 text-sm outline-none" placeholder="Type here" required />
+                    <datalist id='destinations'>
+                        {cities.map((city, index) => (
+                            <option value={city} key={index} />
+                        ))}
+                    </datalist>
+                </div>
+
+                <div>
+                    <div className='flex items-center gap-2'>
+                        <img src={assets.calenderIcon} alt="" className='h-4' />
+                        <label htmlFor="checkIn">Check in</label>
+                    </div>
+                    <input id="checkIn" type="date" className=" rounded border border-gray-200 px-3 py-1.5 mt-1.5 text-sm outline-none" />
+                </div>
+
+                <div>
+                    <div className='flex items-center gap-2'>
+                        <img src={assets.calenderIcon} alt="" className='h-4' />
+                        <label htmlFor="checkOut">Check out</label>
+                    </div>
+                    <input id="checkOut" type="date" className=" rounded border border-gray-200 px-3 py-1.5 mt-1.5 text-sm outline-none" />
+                </div>
+
+                <div className='flex md:flex-col max-md:gap-2 max-md:items-center'>
+                    <label htmlFor="guests">Guests</label>
+                    <input min={1} max={4} id="guests" type="number" className=" rounded border border-gray-200 px-3 py-1.5 mt-1.5 text-sm outline-none  max-w-16" placeholder="0" />
+                </div>
+
+                <button className='flex items-center justify-center gap-1 rounded-md bg-black py-3 px-4 text-white my-auto cursor-pointer max-md:w-full max-md:py-1' >
+                    <img src={assets.searchIcon} alt="searchIcon" className='h-7' />
+
+                    <span>Search</span>
+                </button>
+            </form>
+
+        </div>
+    )
+}
+
+export default Hero
+
+
+
+
+
+
+Navbar.jsx
+import React, { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { assets } from "../assets/assets";
+import { useClerk, UserButton } from "@clerk/clerk-react";
+import { useAppContext } from "../context/AppContext";
+
+const BookIcon = () => {
+    <svg className="w-4 h-4 text-gray-700" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" >
+        <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 19V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v13H7a2 2 0 0 0-2 2Zm0 0a2 2 0 0 0 2 2h12M9 3v14m7 0v4" />
+    </svg>
+}
+
+const Navbar = () => {
+    const navLinks = [
+        { name: 'Home', path: '/' },
+        { name: 'Hotels', path: '/rooms' },
+        { name: 'Experience', path: '/' },
+        { name: 'About', path: '/' },
+    ];
+
+
+    const [isScrolled, setIsScrolled] = useState(false);
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const { openSignIn } = useClerk()
+
+    const location = useLocation()
+
+    const { user, navigate, isOwner, setShowHotelReg } = useAppContext()
+
+    useEffect(() => {
+        if (location.pathname !== '/') {
+            setIsScrolled(true);
+            return;
+        } else {
+            setIsScrolled(false)
+        }
+        setIsScrolled(prev => location.pathname !== '/' ? true : prev);
+
+        const handleScroll = () => {
+            setIsScrolled(window.scrollY > 10);
+        };
+        window.addEventListener("scroll", handleScroll);
+        return () => window.removeEventListener("scroll", handleScroll);
+    }, []);
+
+    return (
+        <nav className={`fixed top-0 left-0 w-full flex items-center justify-between px-4 md:px-16 lg:px-24 xl:px-32 transition-all duration-500 z-50 ${isScrolled ? "bg-white/80 shadow-md text-gray-700 backdrop-blur-lg py-3 md:py-4" : "py-4 md:py-6"}`}>
+
+            {/* Logo */}
+            <Link to='/'>
+                <img src={assets.logo} alt="logo" className={`h-9 ${isScrolled && "invert opacity-80"}`} />
+            </Link>
+
+            {/* Desktop Nav */}
+            <div className="hidden md:flex items-center gap-4 lg:gap-8">
+                {navLinks.map((link, i) => (
+                    <a key={i} href={link.path} className={`group flex flex-col gap-0.5 ${isScrolled ? "text-gray-700" : "text-white"}`}>
+                        {link.name}
+                        <div className={`${isScrolled ? "bg-gray-700" : "bg-white"} h-0.5 w-0 group-hover:w-full transition-all duration-300`} />
+                    </a>
+                ))}
+                {user && (<button className={`border px-4 py-1 text-sm font-light rounded-full cursor-pointer ${isScrolled ? 'text-black' : 'text-white'} transition-all`} onClick={() => isOwner ? navigate("/owner") : setShowHotelReg(true)}>
+                    {isOwner ? 'DashBoard' : 'List Your Hotel'}
+                </button>)}
+            </div>
+
+            {/* Desktop Right */}
+            <div className="hidden md:flex items-center gap-4">
+                <img src={assets.searchIcon} alt="search" className={`${isScrolled && 'invert'} h-7 transition-all duration-500`} />
+                {
+                    user ?
+                        (<UserButton>
+                            <UserButton.MenuItems>
+                                <UserButton.Action label="My Bookings" labelIcon={<BookIcon />} onClick={() => navigate('/my-bookings')} />
+                            </UserButton.MenuItems>
+                        </UserButton>)
+                        :
+                        (<button onClick={openSignIn} className={`px-8 py-2.5 rounded-full ml-4 transition-all duration-500 ${!isScrolled ? "text-white bg-black" : "bg-white text-black"}`}>
+                            Login
+                        </button>)
+                }
+            </div>
+
+            {/* Mobile Menu Button */}
+
+            <div className="flex items-center gap-3 md:hidden">
+                {user && <UserButton>
+                    <UserButton.MenuItems>
+                        <UserButton.Action label="My Bookings" labelIcon={<BookIcon />} onClick={() => navigate('/my-bookings')} />
+                    </UserButton.MenuItems>
+                </UserButton>}
+                <img onClick={() => setIsMenuOpen(!isMenuOpen)} src={assets.menuIcon} alt="" className={`${isScrolled && "invert"} h-4`} />
+            </div>
+
+            {/* Mobile Menu */}
+            <div className={`fixed top-0 left-0 w-full h-screen bg-white text-base flex flex-col md:hidden items-center justify-center gap-6 font-medium text-gray-800 transition-all duration-500 ${isMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
+                <button className="absolute top-4 right-4" onClick={() => setIsMenuOpen(false)}>
+                    <img src={assets.closeIcon} alt="close-menu" className="h-6.5" />
+                </button>
+
+                {navLinks.map((link, i) => (
+                    <a key={i} href={link.path} onClick={() => setIsMenuOpen(false)}>
+                        {link.name}
+                    </a>
+                ))}
+
+                {user && (<button className="border px-4 py-1 text-sm font-light rounded-full cursor-pointer transition-all" onClick={() => isOwner ? navigate("/owner") : setShowHotelReg(true)}>
+                    {isOwner ? 'DashBoard' : 'List Your Hotel'}
+                </button>)}
+
+                {!user && <button onClick={openSignIn} className="bg-black text-white px-8 py-2.5 rounded-full transition-all duration-500">
+                    Login
+                </button>}
+            </div>
+        </nav>
+
+    );
+}
+export default Navbar
+
+
+
+
+
+AppContext.jsx
+import axios from "axios"
+import { createContext, useContext, useEffect, useState } from "react"
+import { useNavigate } from "react-router-dom"
+import { useUser, useAuth } from "@clerk/clerk-react"
+import { toast } from "react-hot-toast"
+
+axios.defaults.baseURL = import.meta.env.VITE_BACKEND_URL
+
+const AppContext = createContext()
+
+export const AppProvider = ({ children }) => {
+    const currency = import.meta.env.VITE_CURRENCY || "$"
+    const navigate = useNavigate()
+    const { user } = useUser()
+    const { getToken } = useAuth()
+    const [isOwner, setIsOwner] = useState(false)
+    const [showHotelReg, setShowHotelReg] = useState(false)
+    const [searchedCities, setSearchedCities] = useState([])
+    const [rooms, setRooms] = useState([])
+
+    const fetchRooms = async () => {
+        try {
+            const { data } = await axios.get('/api/rooms')
+            if (data.success) {
+                setRooms(data.rooms)
+            } else {
+                toast.error(data.message)
+            }
+        } catch (error) {
+            toast.error(error.message)
+        }
+    }
+
+    const fetchUser = async () => {
+        try {
+            const {data} = await axios.get('/api/user', { headers: { Authorization: `Bearer ${await getToken()}` } })
+            if (data.success) {
+                setIsOwner(data.user.role === "hotelOwner")
+                setSearchedCities(data.user.recentSearchedCities)  
+            } else {
+                // retry fetching user details after 5 sec 
+                setTimeout(() => (
+                    fetchUser()
+                ), 5000)
+            }
+        } catch (error) {
+            toast.error(error.message)
+        }
+    }
+
+    useEffect(() => {
+        if (user) {
+            fetchUser()
+        }
+    }, [user])
+
+//     useEffect(() => {
+//     const loadUser = async () => {
+//         if (!user) return;
+//         console.log("User available, fetching user data...", user);
+
+//         try {
+//             const token = await getToken();
+//             console.log("Token:", token);
+
+//             const { data } = await axios.get('/api/user', {
+//                 headers: { Authorization: `Bearer ${token}` }
+//             });
+
+//             console.log("API Response:", data);
+
+//             if (data.success) {
+//                 console.log("Success branch hit!");
+//                 setIsOwner(data.role === "hotelOwner");
+//                 setSearchedCities(data.recentSearchedCities);
+//             } else {
+//                 console.log("API success false, retrying...");
+//                 setTimeout(() => loadUser(), 5000);
+//             }
+//         } catch (error) {
+//             console.error("fetchUser error:", error);
+//             toast.error(error.message);
+//         }
+//     };
+
+//     loadUser();
+// }, [user]);
+
+
+    useEffect(() => {
+        fetchRooms()
+    }, [])
+
+    const value = {
+        currency, navigate, user, getToken, isOwner, setIsOwner, axios, showHotelReg, setShowHotelReg, searchedCities, setSearchedCities, rooms, setRooms
+    }
+
+    return (
+        <AppContext.Provider value={value}>
+            {children}
+        </AppContext.Provider>
+    )
+}
+export const useAppContext = () => useContext(AppContext)
+
+
+
+
+
+App.jsx
+import React from 'react'
+import Navbar from './components/Navbar'
+import { Route, Routes, useLocation } from 'react-router-dom'
+import Home from './pages/Home';
+import Footer from './components/Footer';
+import AllRooms from './pages/AllRooms'; 
+import RoomDetails from './pages/RoomDetails';
+import MyBookings from './MyBookings';
+import HotelReg from './pages/HotelReg';
+import Layout from './pages/hotelOwner/Layout';
+import Dashboard from './pages/hotelOwner/Dashboard';
+import ListRoom from './pages/hotelOwner/ListRoom';
+import AddRoom from './pages/hotelOwner/AddRoom';
+import {Toaster} from "react-hot-toast"
+import { useAppContext } from './context/AppContext';
+import Loader from './components/Loader';
+
+const App = () => {
+  const isOwnerPath = useLocation().pathname.includes("owner");
+  const {showHotelReg} =useAppContext()
+  return (
+    <div>
+      <Toaster/>
+      {!isOwnerPath && <Navbar/>}
+      {showHotelReg && <HotelReg/>}
+      <div className='min-h-[70vh]'>
+        <Routes>
+          <Route path='/' element={<Home/>}/>
+          <Route path='/rooms' element={<AllRooms/>}/>
+          <Route path='/my-bookings' element={<MyBookings/>}/>
+          <Route path='/loader/:nextUrl' element={<Loader/>}/>
+          <Route path='/rooms/:id' element={<RoomDetails/>}/>
+          <Route path='/owner' element={<Layout/>}>
+          <Route index element={<Dashboard/>} />
+          <Route path='add-room' element={<AddRoom/>} />
+          <Route path='list-room' element={<ListRoom/>} />
+          </Route>
+        </Routes>
+      </div>
+      <Footer/>
+    </div>
+  )
+}
+
+export default App
+
+
+
+
+
+main.jsx
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import App from './App.jsx'
+import { BrowserRouter } from 'react-router-dom'
+import { ClerkProvider } from '@clerk/clerk-react'
+import { AppProvider } from './context/AppContext.jsx'
+
+
+// Import your Publishable Key
+const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+
+if (!PUBLISHABLE_KEY) {
+  throw new Error('Add your Clerk Publishable Key to the .env file')
+}
+
+createRoot(document.getElementById('root')).render(
+  <ClerkProvider publishableKey={PUBLISHABLE_KEY} afterSignOutUrl="/">
+    <BrowserRouter>
+      <AppProvider>
+        <App />
+      </AppProvider>
+    </BrowserRouter>
+  </ClerkProvider>,
+)
+
+
+
+
+
+MyBookings.jsx
+import React, { useEffect, useState } from 'react'
+import Title from './components/Title'
+// import { userBookingsDummyData } from './assets/assets'
+import { assets } from './assets/assets'
+import { useAppContext } from './context/AppContext'
+import toast from 'react-hot-toast'
+
+const MyBookings = () => {
+    const {axios ,getToken,user} = useAppContext()
+    const [bookings, setBookings] = useState([])
+
+    const fetchUserBookings = async ()=>{
+        try {
+            const {data} =await axios.get('/api/bookings/user',{headers : {Authorization : `Bearer ${await getToken()}`}})
+            if(data.success){
+                setBookings(data.bookings)
+            }else{
+                toast.error(data.message)
+            } 
+        } catch (error) {
+            console.log(error)
+            toast.error(error.message)
+        }
+    }
+
+    const handlePayment = async(bookingId)=>{
+        try {
+            const {data} = await axios.post('/api/bookings/stripe-payment',{bookingId},{headers: {Authorization: `Bearer ${await getToken()}`}})
+            if(data.success){
+                window.location.href = data.url
+            }else{
+                toast.error(data.message)
+            }
+        } catch (error) {
+            toast.error(error.message)
+        }
+    }
+
+    useEffect(()=>{
+        if(user){
+            fetchUserBookings()
+        }
+    },[user])
+    return (
+        <div className='py-28 md:pb-35 md:pt-32 px-4 md:px-16 lg:px-24 xl:px-32'>
+            <Title title='My Bookings' subTitle='Easily manage your past,cuurent and upcoming hotel reservations in one place . Plan your trips seamlessly with just a few clicks' align='left' />
+            <div className='max-w-6xl mt-8 w-full text-gray-800'>
+
+                <div className='hidden md:grid md:grid-cols-[3fr_2fr_1fr] w-full border-b border-gray-300 font-medium text-base py-3'>
+                    <div className='w-1/3'>Hotels</div>
+                    <div className='w-1/3'>Date & Timings</div>
+                    <div className='w-1/3'>Payments</div>
+                </div>
+                {bookings.map((booking) => (
+
+                    <div key={booking._id} className='grid grid-cols-1 md:grid-cols-[3fr_2fr_1fr] w-full border-b border-gray-300 py-6 first:border-t'>
+
+                        {/* hotel details */}
+                        <div className='flex flex-col md:flex-row'>
+
+                            <img src={booking.room.images[0]} alt="hotel-img" className='min-md:w-44 rounded shadow object-cover' />
+
+                            <div className='flex flex-col gap-1.5 max-md:mt-3 min-md:ml-4'>
+
+                                <p className='font-playfair text-2xl'>
+                                    {booking.hotel.name}
+                                    <span className='font-inter text-sm'> ({booking.room.roomType})</span>
+                                </p>
+
+                                <div className='flex items-center gap-1 text-sm text-gray-500'>
+                                    <img src={assets.locationIcon} alt="location-icon" />
+                                    <span>{booking.hotel.address}</span>
+                                </div>
+
+                                <div className='flex items-center gap-1 text-sm text-gray-500'>
+                                    <img src={assets.locationIcon} alt="location-icon" />
+                                    <span>Guests: {booking.guests}</span>
+                                </div>
+                                <p className='text-base'>Total: ${booking.totalPrice}</p>
+
+                            </div>
+                        </div>
+
+                        {/* date & timing */}
+                        <div className='flex flex-row md:items-center md:gap-12 mt-3 gap-8'>
+                            <div>
+                                <p>Check-In:</p>
+                                <p className='text-gray-500 text-sm'>{new Date(booking.checkInDate).toDateString()}</p>
+                            </div>
+                            <div>
+                                <p>Check-Out:</p>
+                                <p className='text-gray-500 text-sm'>{new Date(booking.checkOutDate).toDateString()}</p>
+                            </div>
+                        </div>
+
+                        {/* payment */}
+                        <div className='flex flex-col items-start justify-center pt-3'>
+                            <div className='flex items-center gap-2'>
+                                <div className={`h-3 w-3 rounded-full ${booking.isPaid ? "bg-green-500": "bg-red-500"} `} ></div>
+                                <p className={`text-sm ${booking.isPaid ? "text-green-500": "text-red-500"} `} >
+                                    {booking.isPaid ? "Paid" : "Unpaid"}
+                                </p>
+                            </div>
+                            {!booking.isPaid && (
+                                <button onClick={()=>{handlePayment(booking._id)}} className='px-4 py-1.5 mt-4 text-xs border border-gray-400 rounded-full hover:bg-gray-500 transition-all cursor-pointer'>Pay Now</button>
+                            )}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    )
+}
+
+export default MyBookings
+
+
+
+
+
+AddRoom.jsx
+import React, { useState } from 'react'
+import Title from '../../components/Title'
+import { assets } from '../../assets/assets'
+import { useAppContext } from '../../context/AppContext'
+import { toast } from 'react-hot-toast'
+
+
+const AddRoom = () => {
+
+    const { axios, getToken } = useAppContext()
+
+
+    const [images, setImages] = useState({
+        1: null,
+        2: null,
+        3: null,
+        4: null,
+    })
+    const [inputs, setInputs] = useState({
+        roomType: '',
+        pricePerNight: 0,
+        amenities: {
+            'Free Wifi': false,
+            'Free Breakfast': false,
+            'Room Service': false,
+            'Mountain View': false,
+            'Pool Access': false,
+        }
+    })
+
+    const [loading, setLoading] = useState(false)
+
+    const onSubmitHandler = async (e) => {
+        e.preventDefault()
+        if (!inputs.roomType || !inputs.pricePerNight || !inputs.amenities || !Object.values(images).some(image => image)) {
+            toast.error("Please fill in all the details")
+            return;
+        }
+        setLoading(true)
+
+        try {
+            const formData = new FormData()
+
+            formData.append('roomType', inputs.roomType)
+            formData.append('pricePerNight', inputs.pricePerNight)
+
+            const amenities = Object.keys(inputs.amenities).filter(key => inputs.amenities[key])
+            formData.append('amenities', JSON.stringify(amenities))
+
+            // adding images to formdata 
+            Object.keys(images).forEach((key) => {
+                images[key] && formData.append('images', images[key])
+            })
+
+            const { data } = await axios.post('/api/rooms/', formData, { headers: { Authorization: `Bearer ${await getToken()}` } })
+
+            if (data.success) {
+                toast.success(data.message)
+                setInputs({
+                    roomType: '',
+                    pricePerNight: 0,
+                    amenities: {
+                        'Free Wifi': false,
+                        'Free Breakfast': false,
+                        'Room Service': false,
+                        'Mountain View': false,
+                        'Pool Access': false,
+                    }
+                })
+                setImages({
+                    1: null,
+                    2: null,
+                    3: null,
+                    4: null,
+                })
+            }
+            else {
+                toast.error(data.message)
+            }
+        } catch (error) {
+            toast.error(error.message)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    return (
+
+        <form onSubmit={onSubmitHandler}>
+            <Title align='left' font='outfit' title='Add Room' subTitle='Fill in the details carefully and accurate room details , pricing and amenities, to enhance the user booking experience.' />
+            {/* upload area for images */}
+            <p className='text-gray-800 mt-10'>Images</p>
+            <div className='grid grid-cols-2 sm:flex gap-4 my-2 flex-wrap'>
+                {Object.keys(images).map((key) => (
+                    <label htmlFor={`roomImages${key}`} key={key}>
+                        <img src={images[key] ? URL.createObjectURL(images[key]) : assets.uploadArea} alt="" className='max-h-13 cursor-pointer opacity-80' />
+                        <input type='file' accept='image/*' id={`roomImages${key}`} hidden onChange={e => setImages({ ...images, [key]: e.target.files[0] })} />
+                    </label>
+                ))}
+            </div>
+
+            <div className='w-full flex max-sm:flex-col sm:gap-4 mt-4'>
+                <div className='flex-1 max-w-48'>
+                    <p className='text-gray-800 mt-4'>Room Type</p>
+                    <select value={inputs.roomType} className='border opacity-70 border-gray-300 mt-1 rounded p-2 w-full' onChange={e => setInputs({ ...inputs, roomType: e.target.value })}>
+                        <option value="" >Select Room Type</option>
+                        <option value="Single Bed" >Single Bed</option>
+                        <option value="Double Bed" >Double Bed</option>
+                        <option value="Luxury Room" >Luxury Room</option>
+                        <option value="Family Suite" >Family Suite</option>
+                    </select>
+                </div>
+                <div>
+                    <p className='mt-4 text-gray-800'>
+                        Price <span className='text-xs'>/night</span>
+                    </p>
+                    <input type="number" placeholder='0' className='border border-gray-300 mt-1 rounded p-2 w-24 ' value={inputs.pricePerNight} onChange={e => setInputs({ ...inputs, pricePerNight: e.target.value })} />
+                </div>
+            </div>
+
+            <p className='text-gray-800 mt-4'>Amenities</p>
+            <div className='flex flex-col flex-wrap mt-1 text-gray-400 max-w-sm'>
+                {Object.keys(inputs.amenities).map((amenity, index) => (
+                    <div key={index}>
+                        <input type="checkbox" id={`amenities${index + 1}`} checked={inputs.amenities[amenity]} onChange={() => setInputs({ ...inputs, amenities: { ...inputs.amenities, [amenity]: !inputs.amenities[amenity] } })} />
+                        <label htmlFor={`amenities${index + 1}`}>{amenity}</label>
+                    </div>
+                ))}
+            </div>
+            <button className='bg-primary text-white px-8 py-2 rounded mt-8 cursor-pointer' disabled={loading}>{loading ? 'Adding...' : 'Add Room'}</button>
+        </form>
+
+    )
+}
+
+export default AddRoom
+
+
+
+
+Dashboard.jsx
+import React, { useState } from 'react'
+import Title from '../../components/Title'
+import { assets} from '../../assets/assets'
+import { useAppContext } from '../../context/AppContext'
+import { useEffect } from 'react'
+
+const Dashboard = () => {
+
+    const {currency,user,getToken,toast,axios}=useAppContext();
+
+    const [dashboardData,setDashboardData] = useState({
+        bookings:[],
+        totalBookings:0,
+        totalRevenue:0,
+    })
+
+    const fetchDashboardData = async()=>{
+        try {
+            const {data} = await axios.get('/api/bookings/hotel',{ headers: { Authorization: `Bearer ${await getToken()}` } })
+            if(data.success){
+                setDashboardData(data.dashboardData)
+            }else{
+                toast.error(data?.message || "Failed to fetch dashboard data")
+            }
+        } catch (error) {
+            toast.error(error.message || "Network error")
+        }
+    }
+
+    useEffect(()=>{
+        if(user){
+            fetchDashboardData()
+        }
+    },[user])
+
+    return (
+        <div>
+            <Title align='left' font='outfit' title='Dashboard' subTitle='Monitor your room listings,track bookings and analyze revenue-all in one place . Stay updated with real time insights to ensure smooth operations.' />
+            <div className='flex gap-4 my-8'>
+                {/* total booking */}
+                <div className='bg-primary/3 border border-primary/10 rounded flex p-4 pr-8'>
+                    <img src={assets.totalBookingIcon} alt="" className='max-sm:hidden h-10'/>
+                    <div className='flex flex-col sm:ml-4 font-medium'>
+                        <p className='text-blue-500 text-lg'>Total Bookings</p>
+                        <p className='text-neutral-400 text-base'>{dashboardData.totalBookings}</p>
+                    </div>
+                </div>
+                {/* total revenue */}
+                <div className='bg-primary/3 border border-primary/10 rounded flex p-4 pr-8'>
+                    <img src={assets.totalRevenueIcon} alt="" className='max-sm:hidden h-10'/>
+                    <div className='flex flex-col sm:ml-4 font-medium'>
+                        <p className='text-blue-500 text-lg'>Total Revenue</p>
+                        <p className='text-neutral-400 text-base'>{currency} {dashboardData.totalRevenue}</p>
+                    </div>
+                </div>
+            </div>
+            {/* recent booking */}
+            <h2 className='text-xl text-blue-950/70 font-medium mb-5'>Recent Bookings</h2>
+            <div className='w-full max-w-3xl text-left border border-gray-300 rounded-lg max-h-80 overflow-y-scroll'>
+                <table className='w-full '>
+                    <thead className='bg-gray-50'>
+                        <tr>
+                            <th className='py-3 px-4 text-gray-800 font-medium'>User Name</th>
+                            <th className='py-3 px-4 text-gray-800 font-medium max-sm:hidden'>Room Name</th>
+                            <th className='py-3 px-4 text-gray-800 font-medium text-center'>Total Amount</th>
+                            <th className='py-3 px-4 text-gray-800 font-medium text-center'>Payment Status</th>
+                        </tr>
+                    </thead>
+                    <tbody className='text-sm'>
+                        {dashboardData.bookings.map((item,index)=>(
+                            <tr key={index} >
+                                <td className='py-3 px-4 text-gray-700 border-t border-gray-300'>
+                                    {item.user.username}
+                                </td>
+                                <td className='py-3 px-4 text-gray-700 border-t border-gray-300 max-sm:hidden'>
+                                    {item.room.roomType}
+                                </td>
+                                <td className='py-3 px-4 text-gray-700 border-t border-gray-300 text-center'>
+                                    {currency} {item.totalPrice}
+                                </td>
+                                <td className='py-3 px-4 text-gray-700 border-t border-gray-300 flex'>
+                                    <button className={`py-1 px-3 text-xs rounded-full mx-auto ${item.isPaid ? 'bg-green-200 text-green-600':'bg-amber-200 text-yellow-600'}`}>
+                                        {item.isPaid ? 'Completed' : 'Pending'}
+                                    </button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    )
+}
+
+export default Dashboard
+
+
+
+
+Layout.jsx
+
+import React, { useEffect } from 'react'
+import Navbar from '../../components/hotelOwner/Navbar'
+import Sidebar from '../../components/hotelOwner/Sidebar'
+import { Outlet } from 'react-router-dom'
+import { useAppContext } from '../../context/AppContext'
+
+const Layout = () => {
+  const {isOwner,navigate} = useAppContext()
+
+  useEffect(()=>{
+    if(!isOwner){
+      navigate('/')
+    }
+  },[isOwner])
+  
+  return (
+    <div className='flex flex-col h-screen'>
+        <Navbar/>
+        <div className='flex h-full'>
+            <Sidebar/>
+            <div className='flex-1 p-4 pt-10 md:px-10 h-full'>
+                <Outlet/>
+            </div>
+        </div>
+    </div>
+  )
+}
+
+export default Layout
+
+
+
+
+ListRoom.jsx
+import React, { useState } from 'react'
+import Title from '../../components/Title'
+import { useAppContext } from '../../context/AppContext'
+import toast from 'react-hot-toast'
+import { useEffect } from 'react'
+
+const ListRoom = () => {
+    const [rooms, setRooms] = useState([])
+    const { axios, getToken, user, currency } = useAppContext()
+
+    //fetch rooms of the hotel Owner
+
+    const fetchRooms = async () => {
+        try {
+            const { data } = await axios.get('/api/rooms/owner', { headers: { Authorization: `Bearer ${await getToken()}` } })
+            if (data.success) {
+                setRooms(data.rooms)
+            } else {
+                toast.error(data.message)
+            }
+        } catch (error) {
+            toast.error(error.message)
+        }
+    }
+
+    // toggle availablility of room 
+    const toggleAvailability = async (roomId) => {
+        const { data } = await axios.post('/api/rooms/toggle-availability', { roomId }, { headers: { Authorization: `Bearer ${await getToken()}` } })
+        if (data.success) {
+            toast.success(data.message)
+            fetchRooms()
+        } else {
+            toast.error(data.message)
+        }
+    }
+
+    const handleDelete = async (roomId) => {
+        try {
+            const confirmDelete = window.confirm("Are you sure you want to delete this room?");
+            if (!confirmDelete) return;
+
+            const { data } = await axios.delete(
+                `/api/rooms/delete/${roomId}`,
+                { headers: { Authorization: `Bearer ${await getToken()}` } }
+            );
+
+            if (data.success) {
+                toast.success("Room deleted successfully");
+                fetchRooms();
+            } else {
+                toast.error(data.message);
+            }
+        } catch (error) {
+            toast.error(error.message);
+        }
+    };
+    const handleUpdate = async (roomId) => {
+        try {
+            const newPrice = prompt("Enter new price per night:");
+            if (!newPrice || isNaN(newPrice) || Number(newPrice) <= 0) {
+                toast.error("Enter a valid price");
+                return;
+            }
+
+            const { data } = await axios.put(
+                `/api/rooms/update/${roomId}`,
+                { pricePerNight: Number(newPrice) },
+                { headers: { Authorization: `Bearer ${await getToken()}` } }
+            );
+
+            if (data.success) {
+                toast.success("Room updated successfully");
+                fetchRooms();
+            } else {
+                toast.error(data.message);
+            }
+        } catch (error) {
+            toast.error(error.message);
+        }
+    };
+
+    useEffect(() => {
+        if (user) {
+            fetchRooms()
+        }
+    }, [user])
+
+    return (
+        <div>
+            <Title align='left' font='outfit' title='Room Listings' subTitle='View, edit, or manage all listed rooms. Keep the information uo-to-date to provide the best experience for users.' />
+            <p className='text-gray-500 mt-8'>All Rooms</p>
+            <div className='w-full max-w-3xl text-left border border-gray-300 rounded-lg max-h-80 overflow-y-scroll mt-3'>
+                <table className='w-full '>
+                    <thead className='bg-gray-50'>
+                        <tr>
+                            <th className='py-3 px-4 text-gray-800 font-medium'>Name</th>
+                            <th className='py-3 px-4 text-gray-800 font-medium max-sm:hidden'>Facility</th>
+                            <th className='py-3 px-4 text-gray-800 font-medium text-center'>Price / Night</th>
+                            <th className='py-3 px-4 text-gray-800 font-medium text-center'>Actions</th>
+                            <th className='py-3 px-4 text-gray-800 font-medium text-center'>Update</th>
+                            <th className='py-3 px-4 text-gray-800 font-medium text-center'>Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody className='text-sm'>
+                        {
+                            rooms.map((item, index) => (
+                                <tr key={index} >
+                                    <td className='py-3 px-4 text-gray-700 border-t border-gray-300'>
+                                        {item.roomType}
+                                    </td>
+                                    <td className='py-3 px-4 text-gray-700 border-t border-gray-300 max-sm:hidden'>
+                                        {item.amenities.join(',')}
+                                    </td>
+                                    <td className='py-3 px-4 text-gray-700 border-t border-gray-300 '>
+                                        {currency} {item.pricePerNight}
+                                    </td>
+                                    <td className='py-3 px-4 border-t border-gray-300 text-sm text-red-500 text-center '>
+                                        <label className='relative inline-flex items-center cursor-pointer text-gray-900 gap-3'>
+                                            <input onChange={() => toggleAvailability(item._id)} type='checkbox' className='sr-only peer' checked={item.isAvailable} />
+                                            <div className='w-12 h-7 bg-slate-300 rounded-full peer peer-checked:bg-blue-600 transition-colors duration-200'></div>
+                                            <span className='dot absolute left-1 top-1 w-5 h-5 bg-white rounded-full transition-transform duration-200 ease-in-out peer-checked:translate-x-5'></span>
+                                        </label>
+                                        {/* Update Button */}
+
+                                    </td>
+                                    <td className='py-3 px-4 border-t border-gray-300 text-sm text-red-500 text-center '>
+                                        <label className='relative inline-flex items-center cursor-pointer text-gray-900 gap-3'>
+                                            <button
+                                                onClick={() => handleUpdate(item._id)}
+                                                className='bg-red-500 text-white px-3 py-1 rounded text-xs'
+                                            >
+                                                Edit
+                                            </button>
+                                        </label>
+                                        {/* Update Button */}
+
+                                    </td>
+                                    <td className='py-3 px-4 border-t border-gray-300 text-sm text-red-500 text-center '>
+                                        <label className='relative inline-flex items-center cursor-pointer text-gray-900 gap-3'>
+                                            <button
+                                                onClick={() => handleDelete(item._id)}
+                                                className='bg-red-500 text-white px-3 py-1 rounded text-xs'
+                                            >
+                                                Delete
+                                            </button>
+                                        </label>
+                                    </td>
+
+                                </tr>
+                            ))
+                        }
+
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    )
+}
+
+export default ListRoom
+
+
+
+
+AllRooms.jsx
+import React, { useState } from 'react'
+import { assets, facilityIcons, roomsDummyData } from '../assets/assets'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import StarRating from '../components/StarRating'
+import { useAppContext } from '../context/AppContext'
+import { useMemo } from 'react'
+
+const CheckBox = ({ label, selected = false, onChange = () => { } }) => {
+    return (
+        <label className='flex gap-3 items-center cursor-pointer mt-2 text-sm'>
+            <input type="checkbox" checked={selected} onChange={(e) => onChange(e.target.checked, label)} />
+            <span className='font-light select-none'>{label}</span>
+        </label>
+    )
+}
+
+const RadioButton = ({ label, selected = false, onChange = () => { } }) => {
+    return (
+        <label className='flex gap-3 items-center cursor-pointer mt-2 text-sm'>
+            <input type="radio" name="sortOption" checked={selected} onChange={() => onChange(label)} />
+            <span className='font-light select-none'>{label}</span>
+        </label>
+    )
+}
+
+const AllRooms = () => {
+
+    const [serachParams, setSearchParams] = useSearchParams()
+
+    const { rooms, navigate, currency } = useAppContext()
+
+    const [openFilters, setOpenFilters] = useState(false)
+
+    const [selectedFilters, setSelectedFilters] = useState({
+        roomType: [],
+        priceRange: [],
+    })
+
+    const [selectedSort, setSelectedSort] = useState('')
+
+    const roomTypes = ["Single Bed", "Double Bed", "Luxury Room", "Family Suite"];
+    const priceRanges = ['0 to 500', '500 to 1000', '1000 to 2000', '2000 to 3000'];
+    const sortOptions = ["Price Low to High", "Price High to Low", "Newest First"];
+
+    // handle changes for filter and sorting 
+    const handleFilterChange = (checked, value, type) => {
+        setSelectedFilters((prevFilters) => {
+            const updatedFilters = { ...prevFilters }
+            if (checked) {
+                updatedFilters[type].push(value)
+            } else {
+                updatedFilters[type] = updatedFilters[type].filter(item => item !== value)
+            }
+            return updatedFilters
+        })
+    }
+
+    const handleSortChange = (sortOption) => {
+        setSelectedSort(sortOption);
+    }
+
+    // function to check if a room matches the selected room types 
+    const matchesRoomType = (room) => {
+        return selectedFilters.roomType.length === 0 || selectedFilters.roomType.includes(room.roomType);
+    }
+
+    // function to check if a room matches the selected price ranges 
+    const matchesPriceRange = (room) => {
+        return selectedFilters.priceRange.length === 0 || selectedFilters.priceRange.some(range => {
+            const [min, max] = range.split(' to ').map(Number);
+            return room.pricePerNight >= min && room.pricePerNight <= max
+        })
+    }
+
+    // function to sort rooms based on the selected sort option 
+    const sortRooms = (a, b) => {
+        if (selectedSort === 'Price Low to High') {
+            return a.pricePerNight - b.pricePerNight
+        }
+        if (selectedSort === 'Price High to Low') {
+            return b.pricePerNight - a.pricePerNight
+        }
+        if (selectedSort === 'Newest First') {
+            return new Date(b.createdAt) - new Date(a.createdAt)
+        }
+        return 0
+    }
+
+    // filter destination 
+    const filterDestination = (room) => {
+        const destination = serachParams.get('destination')
+        if (!destination) return true;
+        return room.hotel.city.toLowerCase().includes(destination.toLowerCase())
+    }
+
+    // filter and sort rooms based on the selected filters and sort option 
+    const filteredRooms = useMemo(() => {
+        return rooms.filter(room => matchesRoomType(room) && matchesPriceRange(room) && filterDestination(room)).sort(sortRooms)
+    }, [rooms, selectedFilters, selectedSort, serachParams])
+
+    // clear all filter 
+    const clearFilters = () => {
+        setSelectedFilters({
+            roomType: [],
+            priceRange: [],
+        })
+
+        setSelectedSort('')
+        setSearchParams({})
+    }
+
+    return (
+        <div className='flex flex-col-reverse lg:flex-row items-start justify-between pt-28 md:pt-35 px-4 md:px-16 lg:px-24 xl:px-32'>
+            <div>
+                <div className='flex flex-col items-start text-left'>
+                    <h1 className='font-playfair text-4xl md:text-[40px]'>Hotel Rooms</h1>
+                    <p className='text-sm md:text-base text-gray-500/90 mt-2 max-w-174'>Take advantage of our limited-time offers and special packages to enhance your stay and create unforgettable memories.</p>
+                </div>
+                {filteredRooms.map((room) => (
+                    <div key={room._id} className='flex flex-col md:flex-row items-start py-10 gap-6 border-b border-gray-300 last:pb-30 last:border-0'>
+                        <img onClick={() => { navigate(`/rooms/${room._id}`); scrollTo(0, 0) }} src={room.images[0]} alt="hotel-img" title='View Room Details' className='max-h-65 md:w-1/2 rounded-xl shadow-lg object-cover cursor-pointer' />
+                        <div className='md:w-1/2 flex flex-col gap-2'>
+                            <p className='text-gray-500'>{room.hotel?.city || 'City unavailable'}</p>
+                            <p className='text-gray-800 text-3xl font-playfair cursor-pointer'>{room.hotel?.name || 'Hotel Name'}</p>
+                            <div className='flex items-center'>
+                                <StarRating />
+                                <p>200+ reviews</p>
+                            </div>
+                            <div className='flex items-center gap-1 text-gray-500 mt-2 text-sm'>
+                                <img src={assets.locationIcon} alt="location-icon" />
+                                <span>{room.hotel?.address || 'Address unavailable'}</span>
+                            </div>
+                            {/* Room Amenities */}
+                            <div className='flex flex-wrap items-center mt-3 mb-6 gap-4'>
+                                {room.amenities.map((item, index) =>
+                                    <div key={index} className='flex items-center gap-2 px-3 py-2 rounded-lg bg-[#F5F5FF]/70'>
+                                        <img src={facilityIcons[item]} alt={item} className='w-5 h-5' />
+                                        <p className='text-xs'>{item}</p>
+                                    </div>
+                                )}
+                            </div>
+                            {/* Room price per night */}
+                            <p className='text-xl font-medium text-hray-700'>${room.pricePerNight || 'N/A'}/Night</p>
+                        </div>
+                    </div>
+                ))}
+            </div>
+            {/* Filter */}
+            <div className='bg-white w-80 border border-gray-300 text-gray-600 max-lg:mb-8 min-lg:mt-16'>
+                <div className={`flex items-center justify-between px-5 py-2.5 min-lg:border-b border-gray-300 ${openFilters && "border-b"}`}>
+                    <p className='text-base font-medium text-gray-800'>FILTERS</p>
+                    <div className='text-xs cursor-pointer'>
+                        <span onClick={() => setOpenFilters(!openFilters)} className='lg:hidden'>
+                            {openFilters ? 'HIDE' : 'SHOW'}</span>
+                        <span className='hidden lg:block'>CLEAR</span>
+                    </div>
+                </div>
+                <div className={`${openFilters ? 'h-auto' : "h-0 lg:h-auto"} overflow-hidden transition-all duration-700`}>
+                    <div className='px-5 pt-5'>
+                        <p className='font-medium text-gray-800 pb-2'>Popular filters</p>
+                        {roomTypes.map((room, index) => (
+                            <CheckBox key={index} label={room} selected={selectedFilters.roomType.includes(room)} onChange={(checked) => handleFilterChange(checked, room, 'roomType')} />
+                        ))}
+                    </div>
+                    <div className='px-5 pt-5'>
+                        <p className='font-medium text-gray-800 pb-2'>Price Range</p>
+                        {priceRanges.map((range, index) => (
+                            <CheckBox key={index} label={`${currency} ${range}`} selected={selectedFilters.priceRange.includes(range)} onChange={(checked) => handleFilterChange(checked, range, 'priceRange')} />
+                        ))}
+                    </div>
+                    <div className='px-5 pt-5 pb-7'>
+                        <p className='font-medium text-gray-800 pb-2'>Sort By</p>
+                        {sortOptions.map((option, index) => (
+                            <RadioButton key={index} label={option} selected={selectedSort === option} onChange={() => handleSortChange(option)} />
+                        ))}
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+export default AllRooms
+
+
+
+
+Home.jsx
+import React from 'react'
+import Hero from '../components/Hero'
+import FeaturedDestination from '../components/FeaturedDestination'
+import ExclusiveOffers from '../components/ExclusiveOffers'
+import Testimonial from '../components/Testimonial'
+import NewsLetter from '../components/NewsLetter'
+import RecommendedHotels from '../components/RecommendedHotels'
+
+const Home = () => {
+  return (
+    <>
+      <Hero/>
+      <RecommendedHotels/>
+      <FeaturedDestination/>
+      {/* <ExclusiveOffers/> */}
+      {/* <Testimonial/> */}
+      {/* <NewsLetter/> */}
+    </>
+  )
+}
+
+export default Home
+
+
+
+
+HotelReg.jsx
+import React, { useState } from 'react'
+import { assets, cities } from '../assets/assets'
+import { useAppContext } from '../context/AppContext'
+import { toast } from 'react-hot-toast'
+
+const HotelReg = () => {
+
+    const {setShowHotelReg,axios,getToken,setIsOwner} =useAppContext()
+    const [name,setName] =useState("")
+    const [address,setAddress] =useState("")
+    const [contact,setContact] =useState("")
+    const [city,setCity] =useState("")
+
+    const onSubmitHandler = async(event)=>{
+        try {
+            event.preventDefault()
+            const {data} = await axios.post('/api/hotels/',{name,contact,address,city},{headers:{Authorization:`Bearer ${await getToken()}`}})
+            if(data.success){
+                toast.success(data.message)
+                setIsOwner(true)
+                setShowHotelReg(false)
+            }else{
+                toast.error(data.message)
+            }
+        } catch (error) {
+            toast.error(error.message)
+        }
+    }
+
+  return (
+    <div onClick={()=> setShowHotelReg(false)} className='fixed top-0 bottom-0 left-0 right-0 z-100 flex items-center justify-center bg-black/70'>
+        <form onSubmit={onSubmitHandler} onClick={(e)=> e.stopPropagation()} className='flex bg-white rounded-xl max-w-4xl max-md:mx-2'>
+            <img src={assets.regImage} alt="reg-image" className='w-1/2 rounded-xl hidden md:block'/>
+            <div className='relative flex flex-col items-center md:w-1/2 p-8 md:p-10'>
+                <img src={assets.closeIcon} alt="close-icon" className='absolute top-4 right-4 h-4 w-4 cursor-pointer' onClick={()=>setShowHotelReg(false)}/>
+                <p className='text-2xl font-semibold mt-6'>Register Your Hotel</p>
+                {/* hotel name */}
+                <div className='w-full mt-4'>
+                    <label htmlFor='name' className='font-medium text-gray-500'>
+                        Hotel Name
+                    </label>
+                    <input id='name' onChange={(e)=> setName(e.target.value)} value={name} type="text" placeholder='Type Here' className='border border-gray-200 rounded w-full px-3 py-2.5 mt-1 outline-indigo-500 fdont-light' required/>
+                </div>
+                {/* phone */}
+                <div className='w-full mt-4'>
+                    <label htmlFor='contact' className='font-medium text-gray-500'>
+                        Phone
+                    </label>
+                    <input onChange={(e)=> setContact(e.target.value)} value={contact} id='contact' type="text" placeholder='Type Here' className='border border-gray-200 rounded w-full px-3 py-2.5 mt-1 outline-indigo-500 fdont-light' required/>
+                </div>
+                {/* address */}
+                <div className='w-full mt-4'>
+                    <label htmlFor='address' className='font-medium text-gray-500'>
+                        Address
+                    </label>
+                    <input id='address' onChange={(e)=> setAddress(e.target.value)} value={address} type="text" placeholder='Type Here' className='border border-gray-200 rounded w-full px-3 py-2.5 mt-1 outline-indigo-500 fdont-light' required/>
+                </div>
+                {/* select city drop down */}
+                <div className='w-full mt-4 max-w-60 mr-auto'>
+                    <label htmlFor='city' className='font-medium text-gray-500'>City</label>
+                    <select id='city' onChange={(e)=> setCity(e.target.value)} value={city} className='border border-gray-200 rounded w-full px-3 py-2.5 mt-1 outline-indigo-500 font-light' required >
+                        <option value="">Select City</option>
+                        {cities.map((city)=>(
+                            <option key={city} value={city}>{city}</option>
+                        ))}
+                    </select>
+                </div>
+                <button className='bg-indigo-500 hover:bg-indigo-600 transition-all text-white mr-auto px-6 py-2 rounded cursor-pointer mt-6'>
+                    Register
+                </button>
+            </div>
+        </form>
+    </div>
+  )
+}
+
+export default HotelReg
+
+
+
+RoomDetails.jsx
+import React, { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { assets, facilityIcons, roomCommonData } from '../assets/assets'
+import StarRating from '../components/StarRating'
+import { useAppContext } from '../context/AppContext'
+import toast from 'react-hot-toast'
+
+const RoomDetails = () => {
+    const { id } = useParams()
+    const { rooms, getToken, axios, navigate } = useAppContext()
+    const [room, setRoom] = useState(null)
+    const [mainImage, setMainImage] = useState(null)
+    const [checkInDate, setCheckInDate] = useState(null)
+    const [checkOutDate, setCheckOutDate] = useState(null)
+    const [guests, setGuests] = useState(1)
+
+    const [isAvailable, setIsAvailable] = useState(false)
+
+    // check if room is available 
+    const checkAvailability = async () => {
+        try {
+            // check if check-in date is greater than check-out date 
+            if (checkInDate >= checkOutDate) {
+                toast.error('check-in date should be less than check-out date')
+                return;
+            }
+            const { data } = await axios.post('/api/bookings/check-availability', { room: id, checkInDate, checkOutDate })
+            if (data.success) {
+                if (data.isAvailable) {
+                    setIsAvailable(true)
+                    toast.success('Room is Available')
+                } else {
+                    setIsAvailable(false)
+                    toast.error('Room not available')
+                }
+            } else {
+                toast.error(data.message)
+            }
+        } catch (error) {
+            toast.error(error.message)
+        }
+    }
+
+    // onSubmitHandle function to check the availability & book the room 
+    const onSubmitHandler = async (e) => {
+        try {
+            e.preventDefault()
+            if (!isAvailable) {
+                return checkAvailability()
+            } else {
+                const { data } = await axios.post('/api/bookings/book', { room: id, checkInDate, checkOutDate, guests, paymentMethod: "Pay At Hotel" },{headers : {Authorization: `Bearer ${await getToken()}`}})
+                if(data.success){
+                    toast.success(data.message)
+                    navigate('/my-bookings')
+                    scrollTo(0,0)
+                }else{
+                    toast.error(data.message)
+                }
+                
+            }
+        } catch (error) {
+            toast.error(error.message)
+        }
+    }
+
+    useEffect(() => {
+        const room = rooms.find(room => room._id === id)
+        room && setRoom(room)
+        room && setMainImage(room.images[0])
+    }, [rooms])
+    return room && (
+        <div className='py-28 md:py-35 px-4 md:px-16 lg:px-24 xl:px-32'>
+
+            <div className='flex flex-col md:flex-row items-start md:items-center gap-2'>
+                <h1 className='text-3xl md:text-4xl font-playfair'>
+                    {room.hotel.name}
+                    <span className='font-inter text-sm'>({room.roomType})</span></h1>
+                <p className='text-sx font-inter py-1.5 px-3 text-white bg-orange-500 rounded-full'>20% OFF</p>
+            </div>
+
+            {/* Room rating */}
+            <div className='flex items-center gap-1 mt-2'>
+                <StarRating />
+                <p className='ml-2'>200+ reviews</p>
+            </div>
+
+            {/* room address */}
+            <div className='flex items-center gap-1 text-gray-500 mt-2'>
+                <img src={assets.locationIcon} alt="location-icon" />
+                <span>{room.hotel.address}</span>
+            </div>
+
+            {/* room images */}
+            <div className='flex flex-col lg:flex-row mt-6 gap-6'>
+                <div className='lg:w-1/2 w-full'>
+                    <img src={mainImage} alt="Room Image" className='w-full rounded-xl shadow-lg object-cover' />
+                </div>
+                <div className='grid grid-cols-2 gap-4 lg:w-1/2 w-full'>
+                    {room?.images.length > 1 && room.images.map((image, index) => (
+                        <img onClick={() => setMainImage(image)} key={index} src={image} alt="Room Image" className={`w-full rounded-xl shadow-md object-cover cursor-pointer ${mainImage === image && 'outline-3 outline-orange-500'}`} />
+                    ))}
+                </div>
+            </div>
+
+            {/* room highlight */}
+            <div className='flex flex-col md:flex-row md:justify-between mt-10'>
+                <div className='flex flex-col'>
+                    <h1 className='text-3xl md:text-4xl font-playfair'>Experience Luxury Like Never Before</h1>
+                    <div className='flex flex-wrap items-center mt-3 mb-6 gap-4'>
+                        {room.amenities.map((item, index) => (
+                            <div key={index} className='flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100'>
+                                <img src={facilityIcons[item]} alt={item} className='w-5 h-5' />
+                                <p className='text-xs'>{item}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                {/* room price */}
+                <p className='text-2xl font-medium'>${room.pricePerNight}/night</p>
+            </div>
+
+            {/* checkin checkout */}
+            <form onSubmit={onSubmitHandler} className='flex flex-col md:flex-row items-start md:items-center justify-between bg-white shadow-[0px_0px_20px_rgba(0,0,0,0.15)] p-6 rounded-xl mx-auto mt-16 max-w-6xl'>
+                <div className=' flex flex-col flex-wrap md:flex-row items-start md:items-center gap-4 md:gap-10 text-gray-500'>
+                    <div className='flex flex-col'>
+                        <label htmlFor='checkInDate' className='font-medium'>Check-In</label>
+                        <input onChange={(e) => setCheckInDate(e.target.value)} min={new Date().toISOString().split('T')[0]} type="date" id="checkInDate" placeholder='Check-In' className='w-full rounded border border-gray-300 px-3 py-2 mt-1.5 outline-none' required></input>
+                    </div>
+                    <div className='w-px h-15 bg-gray-300/70 max-md:hidden'></div>
+                    <div className='flex flex-col'>
+                        <label htmlFor='checkOutDate' className='font-medium'>Check-Out</label>
+                        <input onChange={(e) => setCheckOutDate(e.target.value)} min={checkInDate} disabled={!checkInDate} type="date" id="checkOutDate" placeholder='Check-Out' className='w-full rounded border border-gray-300 px-3 py-2 mt-1.5 outline-none' required></input>
+                    </div>
+                    <div className='w-px h-15 bg-gray-300/70 max-md:hidden'></div>
+                    <div className='flex flex-col'>
+                        <label htmlFor='Guest' className='font-medium'>Guests</label>
+                        <input onChange={(e) => setGuests(e.target.value)} value={guests} type="number" id="guest" placeholder='1' className='max-w-20 rounded border border-gray-300 px-3 py-2 mt-1.5 outline-none' required></input>
+                    </div>
+
+                </div>
+                <button type='submit' className='bg-primary hover:bg-primary-dull active:scale-95 transition-all text-white rounded-md max-md:w-full max-md:mt-6 md:px-25 py-3 md:py-4 text-base cursor-pointer'>
+                    {isAvailable ? "Book Now" : "Check Availability"}
+                </button>
+            </form>
+
+            {/* common specification */}
+            <div className='mt-25 space-y-4'>
+                {roomCommonData.map((spec, index) => (
+                    <div key={index} className='flex items-start gap-2' >
+                        <img src={spec.icon} alt={`${spec.title}-icon`} className='w-6.5' />
+                        <div>
+                            <p className='text-base'>{spec.title}</p>
+                            <p className='text-gray-500'>{spec.description}</p>
+                        </div>
+                    </div>
+                ))}
+            </div>
+            <div className='max-w-3xl border-y border-gray-300 my-15 py-10 text-gray-500'>
+                <p>Guests will be allocated on the ground floor according to availability.You get a comfortable Two bedroom apartment has a true city feeling. The price quoited is for two guest , at the guest slot plase mark the number of guest to get the exact price for groups. The Guests will be allocated on the ground floor according to availability.You get a comfortable Two bedroom apartment has a true city feeling.</p>
+            </div>
+
+            {/* hosted by */}
+            <div className='flex flex-col items-start gap-4'>
+                <div className='flex gap-4'>
+                    <img src={room.hotel.owner.image} alt="Host" className='h-14 w-14 md:h-18 md:w-18 rounded-full' />
+                    <div>
+                        <p className='text-lg md:text-xl'>Hosted by {room.hotel.name}</p>
+                        <div className='flex items-center mt-1'>
+                            <StarRating />
+                            <p className='ml-2'>200+ Reviews</p>
+                        </div>
+                    </div>
+                </div>
+                <button className='px-6 py-2.5 mt-4 rounded text-white bg-primary hover:bg-primary-dull transition-all cursor-pointer'>
+                    Contact Now
+                </button>
+            </div>
+        </div>
+    )
+}
+
+export default RoomDetails
+
+
+
+
+backend(server)
+
+bookingController.js
+// function to check availabilty of room
+
+import transporter from "../configs/nodemailer.js"
+import Booking from "../models/Booking.js"
+import Hotel from "../models/Hotel.js"
+import Room from "../models/Room.js"
+import User from "../models/User.js"
+import stripe from "stripe";
+import dotenv from "dotenv"
+dotenv.config()
+
+
+const checkAvailability = async ({ checkInDate, checkOutDate, room }) => {
+    try {
+        const bookings = await Booking.find({
+            room,
+            checkInDate: { $lte: checkOutDate },
+            checkOutDate: { $gte: checkInDate }
+        })
+        const isAvailable = bookings.length === 0
+        return isAvailable
+    } catch (error) {
+        console.log(error.message)
+    }
+}
+
+// api to check availabilty of room 
+// post/api/bookings/check-avaialbilty 
+
+export const checkAvailabilityAPI = async (req, res) => {
+    try {
+        const { room, checkInDate, checkOutDate } = req.body
+        const isAvailable = await checkAvailability({ checkInDate, checkOutDate, room })
+        res.json({ success: true, isAvailable })
+    } catch (error) {
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// api to create new booking 
+// post/api/bookings/book 
+
+export const createBooking = async (req, res) => {
+    try {
+        const { room, checkInDate, checkOutDate, guests } = req.body
+
+        // const user = req.user._id
+        const clerkUserId = req.auth().userId
+        const user = await User.findOne({ _id: clerkUserId })
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" })
+        }
+
+        const isAvailable = await checkAvailability({
+            checkInDate,
+            checkOutDate,
+            room
+        })
+
+        if (!isAvailable) {
+            return res.json({ success: false, message: "room is not avaiable" })
+        }
+
+        const roomData = await Room.findById(room).populate("hotel");
+        let totalPrice = roomData.pricePerNight
+
+        const checkIn = new Date(checkInDate)
+        const checkOut = new Date(checkOutDate)
+        const timeDiff = checkOut.getTime() - checkIn.getTime()
+
+        const nights = Math.ceil(timeDiff / (1000 * 3600 * 24))
+        totalPrice *= nights
+
+        const booking = await Booking.create({
+            user,
+            room,
+            hotel: roomData.hotel._id,
+            guests: +guests,
+            checkInDate,
+            checkOutDate,
+            totalPrice,
+        })
+
+        const mailOptions = {
+            from: process.env.SENDER_EMAIL,
+            to: user.email,
+            subject: 'Hotel Booking Details',
+            html: `<h2> Your Details<h2>
+                <p> Dear ${user.username},</p>
+                <p> Thank you for your booking! Here are your details:</p>
+                <ul>
+                    <li><strong>Booking ID:</strong> ${booking._id}</li>
+                    <li><strong>Hotel Name:</strong> ${roomData.hotel.name}</li>
+                    <li><strong>Location:</strong> ${roomData.hotel.address}</li>
+                    <li><strong>Date:</strong> ${booking.checkInDate.toDateString()}</li>
+                    <li><strong>Booking Amount:</strong>${process.env.CURRENCY || '$'} ${booking.totalPrice}/night</li>
+                </ul>
+                <p> we look forward to welcoming you! </p>
+                <p> If you need to make any changes , feel free to contact us. </p>`
+        }
+        await transporter.sendMail(mailOptions)
+
+        res.json({ success: true, message: "Booking created successfully" })
+
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: "Failed to create booking" })
+    }
+
+}
+
+// api to get all booking for a user 
+// get/api/bookings/user 
+
+export const getUserBookings = async (req, res) => {
+    try {
+        const user = req.user._id
+        const bookings = await Booking.find({ user }).populate("room hotel").sort({ createdAt: -1 })
+        res.json({ success: true, bookings })
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: "failed to fetch bookings" })
+    }
+}
+
+export const getHotelBookings = async (req, res) => {
+    try {
+        const hotel = await Hotel.findOne({ owner: req.auth().userId })
+        if (!hotel) {
+            return res.json({ success: false, message: "no hotel found" })
+        }
+        const bookings = await Booking.find({ hotel: hotel._id }).populate("room hotel user").sort({ createdAt: -1 })
+
+        // total bookings 
+        const totalBookings = bookings.length
+
+        // total revenue 
+        const totalRevenue = bookings.reduce((acc, booking) => acc + booking.totalPrice, 0)
+
+        res.json({ success: true, dashboardData: { totalBookings, totalRevenue, bookings } })
+
+    } catch (error) {
+        res.json({ success: false, message: "failed to fetch bookings" })
+    }
+}
+
+export const stripePayment = async (req, res) => {
+    try {
+        console.log("1")
+        const { bookingId } = req.body
+        const booking = await Booking.findById(bookingId);
+        const roomData = await Room.findById(booking.room).populate('hotel')
+        const totalPrice = booking.totalPrice
+        const { origin } = req.headers
+        const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY)
+        console.log("2")
+        const line_items = [{
+            price_data: {
+                currency: "usd",
+                product_data: {
+                    name: roomData.hotel.name,
+                },
+                unit_amount: totalPrice * 100,
+            },
+            quantity: 1,
+        }]
+        const session = await stripeInstance.checkout.sessions.create({
+            line_items,
+            mode: "payment",
+            success_url: `${origin}/loader/my-bookings`,
+            cancel_url: `${origin}/loader/my-bookings`,
+            metadata: {
+                bookingId,
+            }
+        })
+        console.log("3")
+        res.json({
+            success: true, url: session.url
+        })
+    } catch (error) {
+        console.log(error)
+        res.json({
+            success: false, message:"Payment Failed"
+        })
+    }
+}
+
+
+
+
+clerkWebhooks.js
+import User from "../models/User.js";
+import { Webhook } from "svix";
+
+const clerkWebhooks = async (req, res) => {
+    try {
+        const whook = new Webhook(process.env.CLERK_WEBHOOKS_SECRET)
+        const headers = {
+            "svix-id": req.headers["svix-id"],
+            "svix-timestamp": req.headers["svix-timestamp"],
+            "svix-signature": req.headers["svix-signature"],
+        };
+        await whook.verify(JSON.stringify(req.body), headers)
+        const { data, type } = req.body
+
+        switch (type) {
+            case "user.created": {
+                const userData = {
+                    _id: data.id,
+                    email: data.email_addresses[0].email_address,
+                    username: data.first_name + " " + data.last_name,
+                    image: data.image_url,
+                }
+                await User.create(userData);
+                break;
+            }
+            case "user.updated": {
+                const userData = {
+                    _id: data.id,
+                    email: data.email_addresses[0].email_address,
+                    username: data.first_name + " " + data.last_name,
+                    image: data.image_url,
+                }
+                await User.findByIdAndUpdate(data.id, userData);
+                break;
+            }
+            case "user.deleted": {
+                await User.findByIdAndDelete(data.id);
+                break;
+            }
+            default:
+                break;
+        }
+        res.json({
+            success: true,
+            message: "webhook recieved"
+        })
+    } catch (error) {
+        console.log(error.message)
+        res.json({
+            success: false,
+            message: error.message
+        })
+    }
+}
+export default clerkWebhooks
+
+
+
+
+hotelController.js
+import Hotel from "../models/Hotel.js";
+import User from "../models/User.js";
+
+export const registerHotel = async (req, res) => {
+    try {
+        const { name, address, contact, city } = req.body
+        const owner = req.user._id
+
+        const hotel = await Hotel.findOne({ owner })
+        if (hotel) {
+            return res.json({ success: false, message: "Hotel already Registered" })
+        }
+
+        await Hotel.create({ name, address, contact, city, owner });
+        await User.findByIdAndUpdate(owner, { role: "hotelOwner" })
+
+        res.json({success:true,message:"hotel registered successfully"})
+
+    } catch (error) {
+        res.json({ success: false, message: error.message })
+    }
+}
+
+
+
+
+roomController.js
+import Hotel from "../models/Hotel.js"
+// import { v2 as cloudinary } from "cloudinary"
+import Room from "../models/Room.js"
+import cloudinary from "../configs/cloudinary.js"
+
+export const createRoom = async (req, res) => {
+    try {
+
+        const { roomType, pricePerNight, amenities } = req.body
+        const hotel = await Hotel.findOne({ owner: req.auth().userId }) 
+
+        if (!hotel) return res.json({ success: false, message: "No Hotel found" })
+
+        // upload image to cloudinary
+        const uploadImages = req.files.map(async (file) => {
+            const response = await cloudinary.uploader.upload(file.path)
+            return response.secure_url
+        })
+
+        // wait for all uploads to complete
+        const images = await Promise.all(uploadImages)
+
+        await Room.create({
+            hotel: hotel._id,
+            roomType,
+            pricePerNight: +pricePerNight,
+            amenities: JSON.parse(amenities),
+            images,
+        })
+        res.json({ success: true, message: "Room created successfully" })
+
+    } catch (error) {
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// api to get all rooms
+export const getRooms = async (req, res) => {
+    try {
+        const rooms = await Room.find({ isAvailable: true }).populate({
+            path: 'hotel',
+            populate: {
+                path: 'owner',
+                select: 'image'
+            }
+        }).sort({ createdAt: -1 })
+        res.json({ success: true, rooms })
+    } catch (error) {
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// api to get all rooms for a specific hotel
+export const getOwnerRooms = async (req, res) => {
+    try {
+        const hotelData = await Hotel.findOne({ owner: req.auth().userId })
+        const rooms = await Room.find({ hotel: hotelData._id.toString() }).populate("hotel");
+        res.json({ success: true, rooms })
+    } catch (error) {
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// api to toggle availabilty of a room
+export const toggleRoomAvailability = async (req, res) => {
+    try {
+        const { roomId } = req.body
+        const roomData = await Room.findById(roomId)
+        roomData.isAvailable = !roomData.isAvailable
+        await roomData.save()
+        res.json({ success: true, message: "room availabilty updated" })
+    } catch (error) {
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// Update Room
+export const updateRoom = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const updatedRoom = await Room.findByIdAndUpdate(
+      id,
+      req.body,
+      { new: true }
+    );
+
+    if (!updatedRoom) {
+      return res.status(404).json({ success: false, message: "Room not found" });
+    }
+
+    res.json({ success: true, room: updatedRoom });
+
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+
+// Delete Room
+export const deleteRoom = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const deletedRoom = await Room.findByIdAndDelete(id);
+
+    if (!deletedRoom) {
+      return res.status(404).json({ success: false, message: "Room not found" });
+    }
+
+    res.json({ success: true, message: "Room deleted successfully" });
+
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+
+
+
+
+StripeWebhooks.js
+import stripe from "stripe";
+import Booking from "../models/Booking.js";
+
+// api to handle stripe webhooks
+
+export const stripeWebhooks = async (request, response) => {
+    //Stripe Gateway Initialize
+    const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY)
+    const sig = request.headers['stripe-signature']
+    let event;
+    try {
+        console.log("4")
+        event = stripeInstance.webhooks.constructEvent(request.body, sig, process.env.STRIPE_WEBHOOK_SECRET)
+    } catch (err) {
+        response.status(400).send(`Webhook Errorr: ${err.message}`)
+    }
+    console.log("65")
+    // handle the event 
+    if (event.type === "payment_intent.succeeded") {
+        const paymentIntent = event.data.object;
+        const paymentIntentId = paymentIntent.id;
+
+        console.log("88")
+        // getting session metadata 
+        const session = await stripeInstance.checkout.sessions.list({
+            payment_intent: paymentIntentId,
+        })
+
+        console.log("78")
+        const { bookingId } = session.data[0].metadata
+
+        // mark payment as paid 
+        await Booking.findByIdAndUpdate(bookingId, { isPaid: true, paymentMethod: "Stripe" })
+    } else {
+        console.log("Unhandled event type :", event.type)
+    }
+    response.json({ recieved: true })
+}
+
+
+
+
+userController.js
+export const getUserData = async (req, res) => {
+    try {
+        const role = req.user.role
+        const recentSearchedCities = req.user.recentSearchedCities
+        res.json({ success: true, user: { role, recentSearchedCities }})
+    } catch (error) {
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// store user recent searched cities
+
+export const storeRecentSearchedCities = async (req, res) => {
+    try {
+
+        const { recentSearchedCity } = req.body
+        const user = await req.user
+
+        if (user.recentSearchedCities.length < 3) {
+            user.recentSearchedCities.push(recentSearchedCity)
+        } else {
+            user.recentSearchedCities.shift()
+            user.recentSearchedCities.push(recentSearchedCity)
+        }
+        await user.save()
+        res.json({ success: true, message: "city added" })
+
+    } catch (error) {
+        res.json({ success: false, message: error.message })
+    }
+}
+
+
+
+Middlewares
+
+authMiddlewares.js
+import User from "../models/User.js";
+
+export const protect = async (req, res, next) => {
+    const { userId } = req.auth();
+    if (!userId) {
+        res.json({ success: false, message: "not authenticated" })
+    } else {
+        const user = await User.findById(userId) 
+        req.user = user;
+        next()
+    } 
+}
+
+
+
+
+database
+
+Booking.js
+import mongoose from "mongoose";
+
+const bookingSchema = mongoose.Schema({
+    user:{
+        type:String,
+        ref:"User",
+        required:true
+    },
+    room:{
+        type:String,
+        ref:"Room",
+        required:true
+    },
+    hotel:{
+        type:String,
+        ref:"Hotel",
+        required:true
+    },
+    checkInDate:{
+        type:Date,
+        required:true
+    },
+    checkOutDate:{
+        type:Date,
+        required:true
+    },
+    totalPrice:{
+        type:Number,
+        required:true
+    },
+    guests:{
+        type:Number,
+        required:true
+    },
+    status:{
+        type:String,
+        enum:["pending","confirmed","cancelled"],
+        default:"pending"
+    },
+    paymentMethod:{
+        type:String,
+        required:true,
+        default:"Pay At Hotel"
+    },
+    isPaid:{
+        type:Boolean,
+        default:false
+    },
+    
+},{timestamps:true}
+);
+
+const Booking = mongoose.model("Booking",bookingSchema)
+export default Booking
+
+
+
+Hotel.js
+import mongoose from "mongoose";
+
+const hotelSchema = new mongoose.Schema({
+    name:{
+        type:String,
+        required:true
+    },
+    address:{
+        type:String,
+        required:true
+    },
+    contact:{
+        type:String,
+        required:true
+    },
+    owner:{
+        type:String,
+        required:true,
+        ref:"User"
+    },
+    city:{
+        type:String,
+        required:true
+    },
+},{timestamps:true})
+
+const Hotel=mongoose.model("Hotel",hotelSchema)
+
+export default Hotel
+
+
+
+Room.js
+import mongoose from "mongoose";
+
+const roomSchema = new mongoose.Schema({
+    hotel: {
+        type: String,
+        ref: "Hotel",
+        required: true
+    },
+    roomType: {
+        type: String,
+        required: true
+    },
+    pricePerNight: {
+        type: Number,
+        required: true
+    },
+    amenities: {
+        type: Array,
+        required: true,
+    },
+    images: [{
+        type: String
+    }],
+    isAvailable: {
+        type: Boolean,
+        default: true
+    },
+}, { timestamps: true })
+
+const Room = mongoose.model("Room", roomSchema)
+
+export default Room
+
+
+
+User.js
+import mongoose from "mongoose";
+
+const userSchema = mongoose.Schema({
+    _id:{
+        type:String,
+        required:true
+    },
+    username:{
+        type:String,
+        required:true
+    },
+    email:{
+        type:String,
+        required:true
+    },
+    image:{
+        type:String,
+        required:true
+    },
+    recentSearchedCities:[{
+        type:String,
+        required:true
+    }],
+    role:{
+        type:String,
+        enum:["user","hotelOwner"],
+        default:"user"
+    },
+},{timestamps:true}
+);
+
+const User = mongoose.model("User",userSchema)
+export default User
+
+
+
+BookingRoutes.js
+import express from "express"
+
+import { checkAvailabilityAPI, createBooking, getHotelBookings, getUserBookings, stripePayment } from "../controllers/bookingController.js"
+import { protect } from "../middleware/authMiddleware.js"
+
+const bookingRouter = express.Router()
+
+bookingRouter.post('/check-availability',checkAvailabilityAPI)
+bookingRouter.post('/book',createBooking)
+bookingRouter.get('/user',protect,getUserBookings)
+bookingRouter.get('/hotel',protect,getHotelBookings)
+
+bookingRouter.post('/stripe-payment',protect,stripePayment);
+
+export default bookingRouter
+
+
+
+hotelRoutes.js
+import express from "express"
+import { protect } from "../middleware/authMiddleware.js"
+import { registerHotel } from "../controllers/hotelController.js"
+
+const hotelRouter = express.Router()
+
+hotelRouter.post('/',protect,registerHotel)
+
+export default hotelRouter
+
+
+
+
+roomRoutes.js
+import express from "express"
+import { createRoom, getOwnerRooms, getRooms, toggleRoomAvailability } from "../controllers/roomController.js"
+import { protect } from "../middleware/authMiddleware.js"
+import upload from "../middleware/uploadMiddleware.js"
+import { updateRoom, deleteRoom } from "../controllers/roomController.js";
+
+const roomRouter = express.Router()
+
+roomRouter.post('/', upload.array("images", 4), protect, createRoom)
+roomRouter.post('/toggle-availability',protect,toggleRoomAvailability)
+roomRouter.get('/owner',protect,getOwnerRooms)
+roomRouter.get('/', getRooms)
+roomRouter.put("/update/:id", updateRoom);
+roomRouter.delete("/delete/:id", deleteRoom);
+
+export default roomRouter
+
+
+
+userRoutes.js
+import express from "express"
+import { getUserData, storeRecentSearchedCities } from "../controllers/userController.js";
+import { protect } from "../middleware/authMiddleware.js";
+
+const userRouter = express.Router()
+
+userRouter.get('/', protect, getUserData);
+userRouter.post('/store-recent-search', protect, storeRecentSearchedCities);
+
+export default userRouter
+
+
+
+server.js
+import express from "express"
+import "dotenv/config"
+import cors from "cors"
+import { clerkMiddleware } from '@clerk/express'
+import connectdb from "./configs/db.js"
+import dns from "dns"
+import clerkWebhooks from "./controllers/clerkWebhooks.js"
+import userRouter from "./routes/userRoutes.js"
+import hotelRouter from "./routes/hotelRoutes.js"
+import cloudinary from "./configs/cloudinary.js"
+import roomRouter from "./routes/roomRoutes.js"
+import bookingRouter from "./routes/bookingRoutes.js"
+import { stripeWebhooks } from "./controllers/stripeWebhooks.js"
+
+dns.setServers(["8.8.8.8"]);
+
+connectdb()
+ 
+// connectCloudinary()
+
+const app=express()
+app.use(cors())
+
+// api to listen to stripe webhooks 
+app.post('/api/stripe', express.raw({type:"application/json"}), stripeWebhooks)
+
+app.use(express.json())
+app.use(clerkMiddleware())
+
+app.use("/api/clerk",clerkWebhooks)
+
+app.get('/',(req,res)=>res.send("api is working fine"))
+
+app.use('/api/user',userRouter)
+app.use('/api/hotels',hotelRouter)
+app.use('/api/rooms',roomRouter)
+app.use('/api/bookings',bookingRouter)
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT,()=>console.log(`server is running on port ${PORT}`)) 
+
+
+
+
