@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react'
-import AdminNavbar from '../../components/admin/Navbar'
-import AdminSidebar from '../../components/admin/Sidebar'
+import AdminNavbar from '../../components/Admin/Navbar'
+import AdminSidebar from '../../components/Admin/Sidebar'
 import { Outlet } from 'react-router-dom'
 import { useAppContext } from '../../context/AppContext'
 
